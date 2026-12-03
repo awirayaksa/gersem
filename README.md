@@ -1,8 +1,8 @@
 # Gersem
 
 A thin local gateway that speaks the **OpenAI chat-completions protocol** and answers every request by running the
-official **Claude Code CLI** (`claude -p`) with your logged-in **subscription**, so tools such as TARS can be tested
-against Claude without an API key.
+official **Claude Code CLI** (`claude -p`) with your logged-in **subscription**, so any
+OpenAI-compatible client can be tested against Claude without an API key.
 
 - Local, single-user, testing only. Binds to `127.0.0.1`. Usage counts against your Claude seat's limits.
 - Gersem never reads or forwards your OAuth token. It only spawns `claude`, which uses its own stored login.
@@ -32,23 +32,28 @@ that cannot spawn subprocesses.
 
 Not implemented: `/v1/embeddings` (Claude has none), `/v1/responses`, `/v1/completions`, images/audio.
 
-## Pointing TARS at it
+## Pointing a client at it
 
-In `backend/.env` of TARS (embeddings stay on their own service):
+Configure any OpenAI-compatible client with:
 
-```
-LLM_BASE_URL=http://127.0.0.1:8787/v1
-LLM_MODEL=sonnet
-LLM_API_KEY=
-LLM_TIMEOUT_SECONDS=180
+| Setting | Value |
+|---|---|
+| Base URL | `http://127.0.0.1:8787/v1` |
+| Model | `sonnet` (or any name listed under Configuration) |
+| API key | any non-empty placeholder, or `GERSEM_API_KEY` if you set one |
+| Timeout | 180 s or more |
+
+For example, with the official `openai` Python SDK:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://127.0.0.1:8787/v1", api_key="unused", timeout=180)
+reply = client.chat.completions.create(model="sonnet", messages=[{"role": "user", "content": "Hello"}])
+print(reply.choices[0].message.content)
 ```
 
-The commander chat and quiz generation follow these values while their own `*_LLM_*` variables are empty.
-Acceptance check from TARS's `backend/`:
-
-```
-.venv/Scripts/python -m scripts.validate_llm_tool_calling     # 6/6 expected
-```
+Embeddings are not provided; keep those on a separate service.
 
 ## Configuration (`.env`, prefix `GERSEM_`, see `.env.example`)
 
@@ -72,8 +77,8 @@ reply is buffered and then emitted as chunks.
 - `max_tokens` is accepted but not enforced: the CLI's output cap also counts thinking tokens and returns no partial text.
   `finish_reason: "length"` is therefore never produced.
 - Images in messages return HTTP 400.
-- Concurrency is capped at `GERSEM_MAX_CONCURRENCY`; TARS can have up to ~12 calls in flight, and queue time counts
-  against its `LLM_TIMEOUT_SECONDS`. Raise the cap (subject to your plan's rate limits) or the timeout if you see timeouts.
+- Concurrency is capped at `GERSEM_MAX_CONCURRENCY`; extra requests wait in a queue, and that wait counts
+  against the client's own timeout. Raise the cap (subject to your plan's rate limits) or the timeout if you see timeouts.
 - A non-streaming request whose client disconnects still runs to completion (streaming requests are cancelled and the
   CLI process is killed immediately).
 - Prompt-level tool calling depends on the model following the format; argument validity is checked only for JSON shape

@@ -1,7 +1,7 @@
 """Opt-in: uses the real Claude subscription through a running gateway.
 
     uv run pytest tests/live -m live            (server must be running: start-server.bat)
-Uses the same official `openai` SDK that TARS uses.
+Uses the official `openai` SDK, as a typical OpenAI-compatible client would.
 """
 import json
 import os
