@@ -1,0 +1,29 @@
+[project]
+name = "gersem"
+version = "0.1.0"
+description = "Thin OpenAI-compatible gateway that serves requests through the local Claude Code CLI (subscription auth)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "pydantic-settings>=2.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+    "httpx>=0.27",
+    "openai>=1.30",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-m 'not live'"
+markers = ["live: uses the real Claude subscription (opt-in: pytest -m live)"]
